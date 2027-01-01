@@ -34,6 +34,7 @@ python src/repeated_splits.py   # optional: variance across 20 random splits (ab
 python src/improve_cv.py        # optional: CV-only search for better models (about 10 minutes; found no clear gain)
 python src/evaluate_triage.py   # optional: what the dashboard's Uncertain label does on the test split
 python src/grouped_cv.py        # optional: effect of near-twin files on CV scores
+python src/threshold_cv.py      # optional: thresholds for a target false-positive rate, and calibration
 ```
 
 Each script depends on the output of the previous one. Seed 42 is used everywhere.
@@ -49,7 +50,7 @@ python -m streamlit run src/app.py
 Use `python -m streamlit` (not the bare `streamlit` command) so it runs in the same Python that has the project packages. It opens at http://localhost:8501 with a dark multi-page layout:
 
 - **Overview**: scan counts, activity chart and recent scans (zeros and empty states until you scan something), plus the real test accuracy.
-- **Scan File**: score a dataset sample (with what-if editing), an uploaded feature CSV (template provided), or an uploaded Windows executable (**approximate**: parsed statically with `pefile`, never run; 10 of the 58 features are guessed or defaulted, and the report says which). Shows all three models, PE sections and imports, "outside training data" warnings, top features vs dataset medians, and a Markdown download.
+- **Scan File**: score a dataset sample (with what-if editing), an uploaded feature CSV (template provided), or an uploaded Windows executable (**approximate**: parsed statically with `pefile`, never run; 10 of the 58 features are guessed or defaulted, and the report says which). Shows all three models, PE sections and imports, "outside training data" warnings, what pushes the score up, top features vs dataset medians, and a Markdown download.
 - **Scan History**: search, filter, export, open a report, or compare two scans.
 - **Model Performance**: real test metrics, grouped bar chart, ROC and precision-recall curves, confusion matrices, feature importance, CV vs test and the robustness check.
 - **Dataset Explorer**: class balance, data-quality counts, per-class feature histograms and a correlation heatmap.
@@ -82,6 +83,7 @@ report/    REPORT.md, DEMO_GUIDE.md (demo flow and viva Q&A), screenshots/
 - `outputs/dll_shortcut_cv.csv`, `outputs/dll_shortcut_subgroups.csv` - DLL-like flag check (CV on train only)
 - `outputs/repeated_splits.csv`, `outputs/repeated_splits_summary.csv` - variation across 20 random splits
 - `outputs/grouped_cv.csv` - random vs grouped cross-validation (near-twin files)
+- `outputs/threshold_cv.csv` - thresholds and calibration (CV on train only)
 - `outputs/*.png` - confusion matrices, ROC curves, model comparison, feature importance
 
 ## Report

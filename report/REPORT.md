@@ -238,6 +238,21 @@ A later check found that 261 of the 1,042 test rows (25%) have a "twin" in the t
 
 F1 falls only a little and the false-positive rate barely moves, but missed malware rises: about double for the Random Forest and Decision Tree. The test-split recall in Section 6.2 is therefore optimistic for malware that is not a variant of something already seen. The official results above are unchanged. The twin rule is a heuristic, not a malware-family label.
 
+### 6.12 Thresholds and calibration (supplementary, train split only)
+
+The main results use a 0.5 threshold on raw model scores. `src/threshold_cv.py` checked two alternatives with 5-fold grouped CV (near-twins kept together) on the train split; the test split was not used (`outputs/threshold_cv.csv`).
+
+| Random Forest scores | Brier score | Threshold rule | Threshold | FPR | Recall |
+|---|---|---|---|---|---|
+| raw | 0.0128 | 0.5 | 0.500 | 0.0146 | 0.9890 |
+| raw | 0.0128 | FPR at most 1% | 0.553 | 0.0095 | 0.9839 |
+| raw | 0.0128 | FPR at most 0.5% | 0.660 | 0.0045 | 0.9747 |
+| isotonic | 0.0091 | 0.5 | 0.500 | 0.0126 | 0.9871 |
+| isotonic | 0.0091 | FPR at most 1% | 0.611 | 0.0095 | 0.9848 |
+| isotonic | 0.0091 | FPR at most 0.5% | 0.842 | 0.0045 | 0.9706 |
+
+Calibration lowers the Brier score (lower is better), so calibrated scores are closer to probabilities. Lowering the Random Forest false-positive rate below 1% costs little recall. The Decision Tree's raw scores are mostly 0 or 1, so no threshold can meet these targets without calibration. The thresholds were read from the same out-of-fold scores they are reported on, so they are slightly optimistic. The saved models, the dashboard verdicts and the official results are unchanged.
+
 ## 7. Comparison and discussion
 
 - **Best model: Random Forest**, chosen by cross-validated F1 on the training split (0.9917 +/- 0.0042) before the test set was opened. On the test split it also had the best precision, recall, F1, FPR and ROC-AUC of the three models.
