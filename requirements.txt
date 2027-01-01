@@ -1,8 +1,9 @@
-pandas
-numpy
-scikit-learn
-matplotlib
-seaborn
-joblib
-streamlit
-pefile
+# Versions the saved models in models/ were built and tested with (Python 3.14).
+pandas==3.0.6
+numpy==2.5.3
+scikit-learn==1.9.1
+matplotlib==3.11.2
+seaborn==0.13.2
+joblib==1.6.0
+streamlit==1.66.1
+pefile==2024.8.26
