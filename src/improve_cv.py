@@ -13,16 +13,11 @@ from sklearn.metrics import make_scorer
 from sklearn.model_selection import GridSearchCV, RepeatedStratifiedKFold, StratifiedKFold, cross_validate
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder
+from features import selected_features
 
 SEED, CAT = 42, "packer_type"
 
-feats = []
-for line in open("outputs/selected_features.txt", encoding="utf-8"):
-    line = line.strip()
-    if not line and feats:
-        break
-    if line and not line.startswith("#"):
-        feats.append(line)
+feats = selected_features()
 X = pd.read_csv("data/X_train.csv")[feats]
 num = [c for c in feats if c != CAT]
 X[num] = X[num].apply(pd.to_numeric)

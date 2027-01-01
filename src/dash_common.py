@@ -14,6 +14,7 @@ import joblib
 import numpy as np
 import pandas as pd
 import streamlit as st
+from features import selected_features
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "outputs"
@@ -55,13 +56,7 @@ def load_models():
 @st.cache_data
 def load_data():
     """Returns (feature names, DataFrame of all 5,207 cleaned rows with 'class' and 'split')."""
-    feats = []
-    for line in open(OUT / "selected_features.txt", encoding="utf-8"):
-        line = line.strip()
-        if not line and feats:
-            break
-        if line and not line.startswith("#"):
-            feats.append(line)
+    feats = selected_features()
     parts = []
     for split in ("train", "test"):
         X = pd.read_csv(ROOT / f"data/X_{split}.csv")[feats]

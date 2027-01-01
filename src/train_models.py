@@ -11,17 +11,12 @@ from sklearn.model_selection import GridSearchCV, StratifiedKFold
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from sklearn.tree import DecisionTreeClassifier
+from features import selected_features
 
 SEED = 42
 CAT = "packer_type"
 
-feats = []
-for line in open("outputs/selected_features.txt", encoding="utf-8"):
-    line = line.strip()
-    if not line and feats:
-        break
-    if line and not line.startswith("#"):
-        feats.append(line)
+feats = selected_features()
 assert len(feats) == 58, len(feats)
 
 X = pd.read_csv("data/X_train.csv")[feats]

@@ -16,16 +16,11 @@ from sklearn.model_selection import RepeatedStratifiedKFold, StratifiedKFold, cr
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from sklearn.tree import DecisionTreeClassifier
+from features import selected_features
 
 SEED, CAT, FLAG = 42, "packer_type", "FH_char12"
 
-feats = []
-for line in open("outputs/selected_features.txt", encoding="utf-8"):
-    line = line.strip()
-    if not line and feats:
-        break
-    if line and not line.startswith("#"):
-        feats.append(line)
+feats = selected_features()
 X = pd.read_csv("data/X_train.csv")[feats]
 X[[c for c in feats if c != CAT]] = X[[c for c in feats if c != CAT]].apply(pd.to_numeric)
 y = pd.read_csv("data/y_train.csv")["class"].to_numpy()

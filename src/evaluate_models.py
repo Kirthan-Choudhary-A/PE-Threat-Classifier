@@ -6,6 +6,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from sklearn.metrics import (accuracy_score, confusion_matrix, f1_score, precision_score,
+from features import selected_features
                              recall_score, roc_auc_score, roc_curve, ConfusionMatrixDisplay)
 
 SEED = 42  # no randomness is used here; kept for the project convention
@@ -13,13 +14,7 @@ CAT = "packer_type"
 NAMES = ["logistic_regression", "decision_tree", "random_forest"]
 
 # same feature list / X construction as src/train_models.py
-feats = []
-for line in open("outputs/selected_features.txt", encoding="utf-8"):
-    line = line.strip()
-    if not line and feats:
-        break
-    if line and not line.startswith("#"):
-        feats.append(line)
+feats = selected_features()
 assert len(feats) == 58, len(feats)
 num = [c for c in feats if c != CAT]
 

@@ -16,16 +16,11 @@ from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from sklearn.tree import DecisionTreeClassifier
+from features import selected_features
 
 SEED, CAT, N_SPLITS = 42, "packer_type", 20
 
-feats = []
-for line in open("outputs/selected_features.txt", encoding="utf-8"):
-    line = line.strip()
-    if not line and feats:
-        break
-    if line and not line.startswith("#"):
-        feats.append(line)
+feats = selected_features()
 X = pd.concat([pd.read_csv(f"data/X_{s}.csv")[feats] for s in ("train", "test")], ignore_index=True)
 X[[c for c in feats if c != CAT]] = X[[c for c in feats if c != CAT]].apply(pd.to_numeric)
 y = pd.concat([pd.read_csv(f"data/y_{s}.csv")["class"] for s in ("train", "test")], ignore_index=True)
