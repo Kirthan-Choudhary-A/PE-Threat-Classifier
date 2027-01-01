@@ -8,7 +8,9 @@ This project works only from a pre-extracted feature CSV. No malware binary is d
 
 ## Dataset
 
-`data/ClaMP_Integrated-5184.csv` is the dataset file (ClaMP, 69 PE-header features plus the `class` label). Despite the "5184" in the file name, it actually contains 5,210 rows. Put the file in `data/` before running anything.
+`data/ClaMP_Integrated-5184.csv` is the dataset file (ClaMP, 69 PE-header features plus the `class` label). Despite the "5184" in the file name, it actually contains 5,210 rows. It is already included in `data/`.
+
+Source: [urwithajit9/ClaMP](https://github.com/urwithajit9/ClaMP) (Classification of Malware with PE headers).
 
 ## Install
 
@@ -30,6 +32,8 @@ python src/robustness_cv.py     # optional: CV-only robustness check (train spli
 python src/dll_shortcut_cv.py   # optional: CV-only check of the DLL-like flag shortcut (train split)
 python src/repeated_splits.py   # optional: variance across 20 random splits (about 2 minutes)
 python src/improve_cv.py        # optional: CV-only search for better models (about 10 minutes; found no clear gain)
+python src/evaluate_triage.py   # optional: what the dashboard's Uncertain label does on the test split
+python src/grouped_cv.py        # optional: effect of near-twin files on CV scores
 ```
 
 Each script depends on the output of the previous one. Seed 42 is used everywhere.
@@ -55,14 +59,14 @@ Scans are stored in `data/scans.db` (not committed). Uploaded executables are pa
 
 A scan has three possible verdicts: **Potentially malicious**, **Predicted benign** and **Uncertain** (the selected model's score is within 0.40 to 0.60, or the three models disagree). Uncertain is a triage label on top of unchanged models; on the test split it sets aside 5.6% of files and catches 8 of the Random Forest's 11 mistakes (`outputs/triage_check.md`, report section 6.10).
 
-Smoke test: `python tests/test_dashboard.py`. Screenshots of every page are in `report/screenshots/` (regenerate with `python tests/take_screenshots.py`, needs `pip install playwright` and Microsoft Edge; it uses a throwaway scan database).
+Tests: `pip install pytest`, then `python -m pytest` (also run by GitHub Actions on every push). Screenshots of every page are in `report/screenshots/` (regenerate with `python tests/take_screenshots.py`, needs `pip install playwright` and Microsoft Edge; it uses a throwaway scan database).
 
 ## Folder structure
 
 ```
 data/      dataset CSV and the persisted split (X_train, X_test, y_train, y_test)
 src/       the pipeline scripts, plus app.py and views/ (dashboard)
-tests/     dashboard smoke test
+tests/     dashboard tests (pytest)
 models/    trained pipelines (logistic_regression, decision_tree, random_forest .joblib)
 outputs/   all results: text summaries, CSV tables, PNG plots
 report/    REPORT.md, DEMO_GUIDE.md (demo flow and viva Q&A), screenshots/
@@ -77,8 +81,13 @@ report/    REPORT.md, DEMO_GUIDE.md (demo flow and viva Q&A), screenshots/
 - `outputs/robustness_cv.csv`, `outputs/lr_C_extended_cv.csv` - robustness check (CV on train only)
 - `outputs/dll_shortcut_cv.csv`, `outputs/dll_shortcut_subgroups.csv` - DLL-like flag check (CV on train only)
 - `outputs/repeated_splits.csv`, `outputs/repeated_splits_summary.csv` - variation across 20 random splits
+- `outputs/grouped_cv.csv` - random vs grouped cross-validation (near-twin files)
 - `outputs/*.png` - confusion matrices, ROC curves, model comparison, feature importance
 
 ## Report
 
 See [report/REPORT.md](report/REPORT.md) for the aim, method, results and limitations.
+
+## License
+
+The code is under the [MIT License](LICENSE). The ClaMP dataset in `data/` belongs to its authors and is not covered by it.
