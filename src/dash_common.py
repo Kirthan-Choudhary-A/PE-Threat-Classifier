@@ -193,6 +193,19 @@ def ood_notes(f, info):
 
 
 # ---- report ---------------------------------------------------------------
+def explain(feats_dict, model, n=5):
+    """Which features push this file's score up: replace one at a time with the typical benign value (training
+    median; most common packer) and see how far the score falls. Approximate: ignores feature interactions."""
+    feats, df = load_data()
+    benign = df[(df["class"] == 0) & (df["split"] == "train")]
+    typical = {c: benign[c].mode()[0] if c == CAT else benign[c].median() for c in feats}
+    rows = [feats_dict] + [{**feats_dict, c: typical[c]} for c in feats]
+    score = load_models()[model].predict_proba(pd.DataFrame(rows)[feats])[:, 1]
+    out = pd.DataFrame({"Feature": feats, "This file": [str(feats_dict[c]) for c in feats],
+                        "Typical benign": [str(typical[c]) for c in feats], "Score drop": score[0] - score[1:]})
+    return out[out["Score drop"] >= 0.01].nlargest(n, "Score drop").round({"Score drop": 3})
+
+
 def top_features(n=10):
     feats = load_data()[0]
     return [f for f in importances("Random Forest").index if f in feats][:n]
@@ -221,6 +234,11 @@ def report_markdown(rec, ft):
     lines += ["", "## Top features vs dataset medians", "", "| " + " | ".join(ft.columns) + " |",
               "|" + "---|" * len(ft.columns)]
     lines += ["| " + " | ".join(str(v) for v in r) + " |" for r in ft.itertuples(index=False)]
+    why = explain(json.loads(rec["features_json"]), rec["model"])
+    if len(why):
+        lines += ["", f"## What pushes the {rec['model']} score up", "",
+                  "| " + " | ".join(why.columns) + " |", "|" + "---|" * len(why.columns)]
+        lines += ["| " + " | ".join(str(v) for v in r) + " |" for r in why.itertuples(index=False)]
     lines += ["", "Scores are raw model scores, not calibrated probabilities."]
     return "\n".join(lines)
 
@@ -269,6 +287,15 @@ def render_report(rec):
         for n, v in s.items():
             st.markdown(f"{'🔴' if v >= .5 else '🟢'} {n}: **{v:.3f}** — {label_for(v)}")
     ft = feature_table(feats_dict)
+    why = explain(feats_dict, rec["model"])
+    with st.container(border=True):
+        st.markdown(f"**What pushes this file's {rec['model']} score up**")
+        if len(why):
+            st.dataframe(why, hide_index=True, width="stretch")
+        else:
+            st.caption("No single feature lowers the score by 0.01 or more when set to a typical benign value.")
+        st.caption("Each feature is swapped for the typical benign value, one at a time. This is an approximate "
+                   "explanation of the model, not evidence of malicious behaviour.")
     with c2.container(border=True):
         st.markdown("**Top Random Forest features vs the dataset**")
         st.dataframe(ft, hide_index=True, width="stretch")

@@ -56,6 +56,14 @@ def test_uncertain_verdict():
     assert V({RF: .6, DT: 1, LR: 1}, DT)[0] == dc.LABEL_MAL     # RF near the line does not matter when DT is selected and all agree
 
 
+def test_explain():
+    t = dc.test_rows()
+    row = t.iloc[29][feats].to_dict()  # the benign file the Random Forest flags
+    why = dc.explain(row, RF)
+    assert 0 < len(why) <= 5 and why["Score drop"].is_monotonic_decreasing and why["Score drop"].min() >= 0.01
+    assert set(why["Feature"]) <= set(feats)
+
+
 def test_pages_scans_and_history():
     at = AppTest.from_file("../src/app.py", default_timeout=90).run()
     assert not at.exception, at.exception
