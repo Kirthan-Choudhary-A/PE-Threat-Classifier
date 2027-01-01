@@ -223,6 +223,21 @@ What it does on the test split (`src/evaluate_triage.py`, `outputs/triage_check.
 
 With the Random Forest selected, about one file in eighteen is set aside, 8 of its 11 mistakes are among them, and the error rate on the remaining files falls from 1.06% to 0.30%. The cost is that most of the files set aside are in fact classified correctly (50 of the 58), so the label is a triage aid ("look at this one"), not a better classifier. In the demo rows, a benign file that the Random Forest flags (row 29) and a malware file it misses (row 19) both come out Uncertain, because the other models disagree.
 
+### 6.11 Near-twin files across the split (supplementary)
+
+A later check found that 261 of the 1,042 test rows (25%) have a "twin" in the training split: every column matches except `filesize`, `CheckSum` and the three entropy values. These are probably rebuilds or variants of the same program, so the random split lets a model see nearly the same file in training and testing. `src/grouped_cv.py` compared ordinary 5-fold CV with CV that keeps twins in the same fold, on all 5,207 rows (4,126 distinct groups), with the already-tuned models and nothing re-tuned. Results are means over 5 shuffle seeds (`outputs/grouped_cv.csv`); false positives and missed malware are totals over all rows.
+
+| Model | Split | F1 | FPR | False positives | Missed malware |
+|---|---|---|---|---|---|
+| Logistic Regression | random | 0.9651 | 0.0382 | 95.0 | 94.8 |
+| Logistic Regression | grouped | 0.9573 | 0.0381 | 94.8 | 135.6 |
+| Decision Tree | random | 0.9800 | 0.0239 | 59.4 | 49.8 |
+| Decision Tree | grouped | 0.9714 | 0.0244 | 60.6 | 94.0 |
+| Random Forest | random | 0.9919 | 0.0110 | 27.4 | 16.8 |
+| Random Forest | grouped | 0.9884 | 0.0115 | 28.6 | 34.6 |
+
+F1 falls only a little and the false-positive rate barely moves, but missed malware rises: about double for the Random Forest and Decision Tree. The test-split recall in Section 6.2 is therefore optimistic for malware that is not a variant of something already seen. The official results above are unchanged. The twin rule is a heuristic, not a malware-family label.
+
 ## 7. Comparison and discussion
 
 - **Best model: Random Forest**, chosen by cross-validated F1 on the training split (0.9917 +/- 0.0042) before the test set was opened. On the test split it also had the best precision, recall, F1, FPR and ROC-AUC of the three models.
@@ -234,6 +249,7 @@ With the Random Forest selected, about one file in eighteen is set aside, 8 of i
 ## 8. Limitations
 
 - **Single split.** The main results come from one 80/20 split and one test set. A supplementary 20-split experiment (Section 6.8) shows the headline numbers lie within the range seen across random splits, but it re-uses hyperparameters chosen on the original train split and is not a replacement for the held-out evaluation.
+- **Near-twin files.** A quarter of the test rows have a near-identical row in training, which makes recall look better than it would be on unrelated malware (Section 6.11).
 - **Near-balanced classes.** The test set has 544 malware and 498 benign files. Real-world malware prevalence is much lower, so precision and FPR here are optimistic.
 - **Header-only features.** Only static PE-header features were used. Import counts / imported-DLL features are not in this dataset (see Section 3), and no behavioural or code-level features were available.
 - **Dataset source artefacts.** Benign and malware files may come from different collection sources, so models can learn artefacts of how the data was collected instead of malicious behaviour. Examples in the data: `fileinfo` has a mean of 0.8101 for benign and 0.2970 for malware in the training split, and `CheckSum` was the strongest single-feature separator in the analysis (single-feature depth-3 tree CV AUC 0.8134). Both `fileinfo` and `CheckSum` also rank high in the Random Forest importance.

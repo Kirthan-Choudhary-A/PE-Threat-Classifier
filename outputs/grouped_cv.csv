@@ -1,0 +1,7 @@
+model,split,f1,fpr,false_positives,missed_malware
+logistic_regression,random,0.9651,0.0382,95.0,94.8
+logistic_regression,grouped,0.9573,0.0381,94.8,135.6
+decision_tree,random,0.98,0.0239,59.4,49.8
+decision_tree,grouped,0.9714,0.0244,60.6,94.0
+random_forest,random,0.9919,0.011,27.4,16.8
+random_forest,grouped,0.9884,0.0115,28.6,34.6
