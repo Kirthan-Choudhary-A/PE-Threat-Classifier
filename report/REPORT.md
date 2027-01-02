@@ -283,6 +283,20 @@ So the model catches only about half of signed malware, and flags about one in t
 
 **Real files.** Uploaded executables are now also scored by these models, using the same extractor as the training data, so no feature is guessed. On programs installed on this PC, assumed benign (`outputs/ember_probe.txt`), the Random Forest flagged 2 of 75 `.exe` and 0 of 60 `.dll` files, Logistic Regression 6 and 1, and the Decision Tree 4 and 0. The ClaMP probe in Section 6.6 covered a different set of files, so the two are only roughly comparable. This measures false alarms only.
 
+### 6.14 Evasive malware: the EMBER2024 challenge set
+
+The challenge set holds malicious files that about 70 antivirus products on VirusTotal did not detect at first. `src/ember_challenge.py` scored its 4,039 Win32 and Win64 files (3,225 and 814) with the models and thresholds of Section 6.13; nothing was retrained or re-tuned. The set contains only malware, so only recall can be measured (`outputs/ember_challenge.csv`).
+
+| Model | Threshold | Recall, test weeks | Recall, challenge set |
+|---|---|---|---|
+| Logistic Regression | 0.5 | 0.9152 | 0.3850 |
+| Decision Tree | 0.5 | 0.9209 | 0.5984 |
+| Random Forest | 0.5 | 0.9468 | 0.5994 |
+| Logistic Regression | 0.913 (1% FPR) | 0.7604 | 0.2446 |
+| Random Forest | 0.71 (1% FPR) | 0.8774 | 0.3635 |
+
+All three models detect far less here: at 0.5 the Random Forest misses about 40% of these files, and at the stricter threshold about 64%. Win64 is the weakest (Random Forest 0.3968 at 0.5 and 0.1634 at 0.71). Static features with these models are therefore not enough against malware that already evades antivirus products.
+
 ## 7. Comparison and discussion
 
 - **Best model: Random Forest**, chosen by cross-validated F1 on the training split (0.9917 +/- 0.0042) before the test set was opened. On the test split it also had the best precision, recall, F1, FPR and ROC-AUC of the three models.

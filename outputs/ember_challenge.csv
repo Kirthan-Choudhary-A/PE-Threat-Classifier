@@ -1,0 +1,16 @@
+model,rule,threshold,group,files,recall_challenge,recall_test
+logistic_regression,0.5,0.5,all,4039,0.385,0.9152
+logistic_regression,0.5,0.5,Win32,3225,0.3705,0.9132
+logistic_regression,0.5,0.5,Win64,814,0.4423,0.9229
+logistic_regression,fpr_1pct,0.9127,all,4039,0.2446,0.7604
+logistic_regression,fpr_1pct,0.9127,Win32,3225,0.2639,0.7552
+logistic_regression,fpr_1pct,0.9127,Win64,814,0.1683,0.7804
+decision_tree,0.5,0.5,all,4039,0.5984,0.9209
+decision_tree,0.5,0.5,Win32,3225,0.644,0.9191
+decision_tree,0.5,0.5,Win64,814,0.4177,0.9281
+random_forest,0.5,0.5,all,4039,0.5994,0.9468
+random_forest,0.5,0.5,Win32,3225,0.6505,0.9465
+random_forest,0.5,0.5,Win64,814,0.3968,0.9479
+random_forest,fpr_1pct,0.71,all,4039,0.3635,0.8774
+random_forest,fpr_1pct,0.71,Win32,3225,0.414,0.8775
+random_forest,fpr_1pct,0.71,Win64,814,0.1634,0.877
