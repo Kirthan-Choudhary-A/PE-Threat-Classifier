@@ -1,0 +1,1 @@
+15 of 24984 test files have a near-twin in training (8 of them malware)

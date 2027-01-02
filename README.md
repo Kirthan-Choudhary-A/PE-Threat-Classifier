@@ -56,6 +56,7 @@ src/ember_train.py           # tune, train, evaluate -> outputs/ember_*
 src/ember_signature_cv.py    # optional: digital-signature shortcut check
 src/ember_challenge.py       # optional: recall on evasive malware (31 MB download)
 src/ember_reweight.py        # optional: reweighting against the signature shortcut
+src/ember_twins.py           # optional: near-twin files across the EMBER split
 src/ember_scan.py --probe    # optional: false alarms on installed programs
 ```
 
@@ -92,7 +93,7 @@ src/       the pipeline scripts, plus app.py and views/ (dashboard)
 tests/     dashboard tests (pytest)
 models/    trained pipelines (logistic_regression, decision_tree, random_forest .joblib)
 outputs/   all results: text summaries, CSV tables, PNG plots
-report/    REPORT.md, DEMO_GUIDE.md (demo flow and viva Q&A), screenshots/
+report/    REPORT.md, screenshots/
 ```
 
 ## Where the results are

@@ -2,11 +2,21 @@
 
 A student lab project. All numbers below are copied from the files in `outputs/`; nothing is estimated.
 
+## Summary
+
+| Question | Finding | Section |
+|---|---|---|
+| Main result (ClaMP test split, Random Forest) | F1 0.9899, FPR 0.0100 | 6.2 |
+| Do near-identical files inflate it? | Yes, for recall: missed malware about doubles when twins are kept together | 6.11 |
+| Newer data (EMBER2024, later weeks) | Random Forest F1 0.9560, FPR 0.0236 | 6.13 |
+| Malware that antivirus products first missed | Random Forest recall 0.5994 | 6.14 |
+| Signature shortcut | Reweighting raises signed-malware recall from 0.6598 to 0.8443 at equal FPR | 6.15 |
+
 ## 1. Aim
 
 To train and compare three machine-learning models (Logistic Regression, Decision Tree, Random Forest) that classify Windows PE files as benign (0) or malicious (1), using only statically extracted PE-header features, and to evaluate them honestly (single held-out test set, cross-validation for all tuning, false-positive rate reported alongside accuracy-type metrics).
 
-Training, tuning and evaluation used only a pre-extracted feature CSV. No malware binary was downloaded, unpacked or run. The optional demo dashboard can also statically parse an uploaded Windows executable (see Section 6.6); parsing never executes the file.
+The main experiment (Sections 2 to 6.12) uses only a pre-extracted feature CSV (ClaMP). A second experiment (Sections 6.13 to 6.15) uses the published extracted features of EMBER2024. No malware binary was downloaded, unpacked or run. The optional demo dashboard can also statically parse an uploaded Windows executable (see Section 6.6); parsing never executes the file.
 
 ## 2. Dataset
 
@@ -153,7 +163,7 @@ The dashboard (`src/app.py`) can statically parse an uploaded Windows executable
 | `.exe` files | 62 | 4 | 1 | 0 (0.473) |
 | `.dll` files | 60 | 3 | 0 | 0 (0.333) |
 
-Most of these files are 64-bit and built with toolchains far newer than the ClaMP samples, so the "outside training data" warnings apply to them. No malware was obtained, so **detection on real malware was not tested**, and nothing here shows that the models catch modern malware. The result only says that on these benign programs the false-alarm rate was low for Random Forest and not zero for the other two models.
+Most of these files are 64-bit and built with toolchains far newer than the ClaMP samples, so the "outside training data" warnings apply to them. No malware binary was obtained, so **the ClaMP models were not tested on real malware files**, and nothing in this section shows that they catch modern malware (Sections 6.13 and 6.14 measure newer malware with different models, from extracted features). The result only says that on these benign programs the false-alarm rate was low for Random Forest and not zero for the other two models.
 
 ### 6.7 How much do the models depend on the DLL-like flag? (train split only, CV)
 
@@ -257,7 +267,7 @@ Calibration lowers the Brier score (lower is better), so calibrated scores are c
 
 Sections 6.1 to 6.12 use ClaMP. This experiment trains the same three model types on a sample of [EMBER2024](https://github.com/FutureComputing4AI/EMBER2024), which publishes extracted features and labels only; no binary was downloaded.
 
-**Data.** Win32 and Win64 files: 99,944 for training (44.4% malware, first seen September 2023 to September 2024) and 24,984 for testing (41.0% malware, the later weeks up to December 2024). The same number of records was taken from the start of each weekly file, in the published 3:1 Win32 to Win64 proportion; this is not a uniform random sample. No file is in both splits, and only 15 test rows match a training row on header, section, import, export, data-directory and Rich-header features (compare Section 6.11). Each file has 2,568 features, including byte statistics, strings, sections, imports and signature information.
+**Data.** Win32 and Win64 files: 99,944 for training (44.4% malware, first seen September 2023 to September 2024) and 24,984 for testing (41.0% malware, the later weeks up to December 2024). The same number of records was taken from the start of each weekly file, in the published 3:1 Win32 to Win64 proportion; this is not a uniform random sample. No file is in both splits, and only 15 test rows match a training row (`outputs/ember_twins.txt`) on header, section, import, export, data-directory and Rich-header features (compare Section 6.11). Each file has 2,568 features, including byte statistics, strings, sections, imports and signature information.
 
 **Method.** `src/ember_train.py` chose hyperparameters and a 1% false-positive threshold by 3-fold CV on a 20,000-row subset of the training data, refit on all training rows and scored the test weeks once.
 
@@ -324,12 +334,16 @@ At a fixed 0.5 threshold the picture differs, because reweighting lowers the sco
 - **Cost of false positives.** A false positive is a benign file flagged as malware. In use this would mean blocked or quarantined legitimate software, wasted analyst time and, over time, alert fatigue. A false negative lets malware through and is usually costlier per event, but FPR still matters because benign files greatly outnumber malware in real traffic. On this test set the Random Forest produced 5 false positives out of 498 benign files (FPR 0.0100), the Decision Tree 12 (0.0241) and Logistic Regression 15 (0.0301). Because this dataset is close to balanced, these FPR values are not what a real deployment would see.
 - The test set is small (1,042 files), so a single extra error moves the metrics noticeably. The differences between Decision Tree and Logistic Regression in particular are small and should not be over-interpreted; no significance test was run.
 
+- **The ClaMP scores are the optimistic end.** On EMBER2024, with newer files and a later test period, the Random Forest reached F1 0.9560 and FPR 0.0236, against 0.9899 and 0.0100 on ClaMP. The two are not directly comparable (data, features and split all differ), but the second is probably nearer to what a current file would meet.
+- **Richer features did not remove the difficulty.** On the challenge set the same models detect far less (Section 6.14). Both experiments show that a high score on a held-out split says little about evasive files.
+- **Shortcuts appeared in both datasets:** the DLL-like flag in ClaMP (Section 6.7) and the digital signature in EMBER2024 (Section 6.13).
+
 ## 8. Limitations
 
-- **Single split.** The main results come from one 80/20 split and one test set. A supplementary 20-split experiment (Section 6.8) shows the headline numbers lie within the range seen across random splits, but it re-uses hyperparameters chosen on the original train split and is not a replacement for the held-out evaluation.
+- **Single split (ClaMP).** The main results come from one 80/20 split and one test set. A supplementary 20-split experiment (Section 6.8) shows the headline numbers lie within the range seen across random splits, but it re-uses hyperparameters chosen on the original train split and is not a replacement for the held-out evaluation.
 - **Near-twin files.** A quarter of the test rows have a near-identical row in training, which makes recall look better than it would be on unrelated malware (Section 6.11).
 - **Near-balanced classes.** The test set has 544 malware and 498 benign files. Real-world malware prevalence is much lower, so precision and FPR here are optimistic.
-- **Header-only features.** Only static PE-header features were used. Import counts / imported-DLL features are not in this dataset (see Section 3), and no behavioural or code-level features were available.
+- **Header-only features (ClaMP).** Only static PE-header features were used. Import counts / imported-DLL features are not in this dataset (see Section 3), and no behavioural or code-level features were available.
 - **Dataset source artefacts.** Benign and malware files may come from different collection sources, so models can learn artefacts of how the data was collected instead of malicious behaviour. Examples in the data: `fileinfo` has a mean of 0.8101 for benign and 0.2970 for malware in the training split, and `CheckSum` was the strongest single-feature separator in the analysis (single-feature depth-3 tree CV AUC 0.8134). Both `fileinfo` and `CheckSum` also rank high in the Random Forest importance.
 - **File-type shortcut.** The most important Random Forest feature, `FH_char12`, is set for 56.3% of benign and 1.8% of malware samples (all 5,207 cleaned rows). From the PE header layout this column is most likely the "DLL" flag (an inference; the dataset does not document it), so part of the models' signal may be file type rather than malicious behaviour. Section 6.7 measures this: removing the column barely affects the Random Forest (CV F1 0.9908 to 0.9902) but lowers Logistic Regression by 0.0157, and the false-positive rate on EXE-like files is several times higher than on DLL-like files. Malware in DLL form is rare in this dataset (39 of 2,175 training malware samples are DLL-like), so detection there is poorly measured.
 - **Ablation on suspect columns.** To check whether the suspect columns drive the result, 5-fold CV on the train split (default hyperparameters, `outputs/feature_ablation_cv_train.csv`) was repeated with them removed. Removing them lowered CV F1 only slightly:
@@ -343,15 +357,18 @@ At a fixed 0.5 threshold the picture differs, because reweighting lowers the sco
   | E: without `sus_sections`, `non_sus_sections` | 58 | 0.9915 | 0.9992 | 0.9755 | 0.9746 |
 
   So the models do not depend on any single one of these columns, but this does not show that the remaining columns are free of collection artefacts. The ablation used the 60 non-constant columns, not the final 58 (it still contained `FH_char10` and `FH_char14`), and it was only run for RF and DT, not Logistic Regression.
-- **Dataset age.** ClaMP is an older research dataset; current malware and benign software may look different in their headers.
-- **Packing / obfuscation / evasion.** Packed, obfuscated or header-forged files and adversarial samples were not tested. An attacker who knows the features could change header fields.
+- **Dataset age.** ClaMP is an older research dataset; current malware and benign software may look different in their headers. EMBER2024 covers September 2023 to December 2024 only.
+- **Packing / obfuscation / evasion.** Packed, obfuscated or header-forged files and adversarial samples were not tested separately; the challenge set (Section 6.14) shows that malware which evades antivirus products is often missed. An attacker who knows the features could change header fields.
 - **High scores do not imply real-world performance.** The near-perfect scores come from a clean, near-balanced, research-grade dataset and a single split, and should not be read as expected performance on real traffic.
 - **Importances are descriptive.** Impurity-based importance and permutation importance describe model behaviour, not causes, and correlated features share importance.
-- **Tuning scope.** Hyperparameters were tuned by CV on the train split only; the grids were small and the test split was not used for any choice.
+- **EMBER sample.** About 100,000 training and 25,000 test files were taken from the start of each weekly file, not drawn at random. Tuning used a 20,000-row subset. The test weeks and challenge set were scored a second time for Section 6.15.
+- **Tuning scope (ClaMP).** Hyperparameters were tuned by CV on the train split only; the grids were small and the test split was not used for any choice.
 
 ## 9. Conclusion
 
 On the ClaMP header features, a Random Forest chosen by cross-validation reached test F1 0.9899, test ROC-AUC 0.9991 and 5 false positives out of 498 benign files, ahead of the Decision Tree (F1 0.9742) and Logistic Regression (F1 0.9686) and far above the majority baseline (F1 0.6860). The ablation suggests the result is not tied to one suspect column, but the data is near-balanced, header-only, old and possibly affected by collection artefacts, and only one split was evaluated. These results show the approach works on this dataset; they are not evidence of how the models would perform on real-world files.
+
+The EMBER2024 experiment tests that caution. On files newer than the training data the Random Forest reached F1 0.9560 (FPR 0.0236), on the challenge set it detected 0.5994 of the malware, and it leaned on whether a file is signed, which reweighting reduced. Static features can serve as a first filter for ordinary malware, but not as the only defence against evasive files.
 
 ## Appendix A. Dashboard screenshots
 
