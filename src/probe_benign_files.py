@@ -49,15 +49,20 @@ def probe(files, want_dll=None):
     return pd.DataFrame(res)
 
 
-lines = ["False-alarm probe on files installed on this PC (assumed benign; no malware used)", ""]
-for title, exts, seed, n, want_dll in [("EXE files", (".exe",), 7, 80, False), ("DLL files", (".dll",), 42, 60, True)]:
-    random.seed(seed)
-    pool = candidates(exts, 6000)
-    df = probe(random.sample(pool, min(n, len(pool))), want_dll)
-    lines.append(f"{title}: {len(df)} parsed (sampling seed {seed}); formats {dict(Counter(df['fmt']))}")
-    for m in dc.MODELS:
-        lines.append(f"  {m}: flagged {int((df[m] >= 0.5).sum())}/{len(df)} as potentially malicious; "
-                     f"highest score {df[m].max():.3f}")
-    lines.append("")
-Path(dc.OUT / "real_file_probe.txt").write_text("\n".join(lines), encoding="utf-8")
-print("\n".join(lines))
+def main():
+    lines = ["False-alarm probe on files installed on this PC (assumed benign; no malware used)", ""]
+    for title, exts, seed, n, want_dll in [("EXE files", (".exe",), 7, 80, False), ("DLL files", (".dll",), 42, 60, True)]:
+        random.seed(seed)
+        pool = candidates(exts, 6000)
+        df = probe(random.sample(pool, min(n, len(pool))), want_dll)
+        lines.append(f"{title}: {len(df)} parsed (sampling seed {seed}); formats {dict(Counter(df['fmt']))}")
+        for m in dc.MODELS:
+            lines.append(f"  {m}: flagged {int((df[m] >= 0.5).sum())}/{len(df)} as potentially malicious; "
+                         f"highest score {df[m].max():.3f}")
+        lines.append("")
+    Path(dc.OUT / "real_file_probe.txt").write_text("\n".join(lines), encoding="utf-8")
+    print("\n".join(lines))
+
+
+if __name__ == "__main__":
+    main()

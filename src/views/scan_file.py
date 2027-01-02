@@ -4,7 +4,7 @@ import io
 import pandas as pd
 import streamlit as st
 
-from dash_common import CAT, get_scan, load_data, ood_notes, record_scans, render_report, test_rows, validate_features
+from dash_common import CAT, ember_scores, get_scan, load_data, ood_notes, record_scans, render_report, test_rows, validate_features
 from pe_extract import extract_safely
 
 MAX_ROWS, MAX_BYTES = 50, 2_000_000
@@ -67,7 +67,11 @@ elif src.startswith("Upload exec"):
                 else:
                     st.write(f"✓ PE format validated ({res['info']['pe_format']})")
                     st.write("✓ Static features extracted with pefile (file not executed)")
-                    st.session_state["pe_pending"] = {"name": up.name, "sha": hashlib.sha256(data).hexdigest(), **res}
+                    ember = ember_scores(data)
+                    if ember:
+                        st.write("✓ Also scored by the EMBER2024 models")
+                    st.session_state["pe_pending"] = {"name": up.name, "sha": hashlib.sha256(data).hexdigest(),
+                                                      "ember": ember, **res}
                     status.update(label="Features extracted", state="complete", expanded=False)
         pend = st.session_state.get("pe_pending")
         if pend and pend["name"] == up.name:
@@ -75,7 +79,7 @@ elif src.startswith("Upload exec"):
             names, sha_list = [pend["name"]], [pend["sha"]]
             source = "Uploaded executable (static parse, approximate features)"
             extra_list = [{"info": pend["info"], "provenance": {c: pend["provenance"][c] for c in feats},
-                           "ood": ood_notes(pend["features"], pend["info"])}]
+                           "ood": ood_notes(pend["features"], pend["info"]), "ember": pend.get("ember")}]
 else:
     template = test_rows().iloc[[0]][feats]
     st.download_button("Download CSV template", template.to_csv(index=False), "feature_template.csv", "text/csv")

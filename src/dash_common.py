@@ -6,6 +6,8 @@ import hashlib
 import json
 import os
 import sqlite3
+import subprocess
+import tempfile
 from contextlib import closing
 from datetime import datetime
 from pathlib import Path
@@ -192,6 +194,27 @@ def ood_notes(f, info):
     return notes
 
 
+# ---- EMBER2024 models (optional second experiment) --------------------------
+EMBER = Path(os.environ.get("EMBER_DIR", Path.home() / "datasets" / "ember2024"))
+
+
+def ember_scores(data, timeout=90):
+    """{model: score} from the EMBER2024 models, or None if that environment or its models are not installed
+    (or the file cannot be parsed). Runs in a separate process; the file is never executed."""
+    py = EMBER / "venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    if not (py.exists() and (EMBER / "models" / "random_forest.joblib").exists()):
+        return None
+    with tempfile.TemporaryDirectory() as tmp:
+        sample = Path(tmp) / "sample.bin"
+        sample.write_bytes(data)
+        try:
+            r = subprocess.run([str(py), str(ROOT / "src" / "ember_scan.py"), str(sample)], capture_output=True,
+                               text=True, timeout=timeout, cwd=tmp)
+            return json.loads(r.stdout.strip().splitlines()[-1])[0]
+        except (subprocess.TimeoutExpired, IndexError, ValueError):
+            return None
+
+
 # ---- report ---------------------------------------------------------------
 def explain(feats_dict, model, n=5):
     """Which features push this file's score up: replace one at a time with the typical benign value (training
@@ -231,6 +254,10 @@ def report_markdown(rec, ft):
              "Machine-learning predictions are uncertain. This result does not confirm malicious behaviour.", "",
              "## All models", "", "| Model | Score | Prediction |", "|---|---|---|"]
     lines += [f"| {n} | {v:.3f} | {label_for(v)} |" for n, v in s.items()]
+    extra = json.loads(rec["extra_json"]) if isinstance(rec.get("extra_json"), str) else {}
+    if extra.get("ember"):
+        lines += ["", "## EMBER2024 models (second experiment)", "", "| Model | Score | Prediction |", "|---|---|---|"]
+        lines += [f"| {n} | {v:.3f} | {label_for(v)} |" for n, v in extra["ember"].items()]
     lines += ["", "## Top features vs dataset medians", "", "| " + " | ".join(ft.columns) + " |",
               "|" + "---|" * len(ft.columns)]
     lines += ["| " + " | ".join(str(v) for v in r) + " |" for r in ft.itertuples(index=False)]
@@ -268,6 +295,13 @@ def render_report(rec):
                        + "\n".join(f"- {n}" for n in extra["ood"]), icon="🧭")
         st.info("Approximate features: only part of the 58 features can be read exactly from a real file. "
                 "The verdict is indicative only. See the provenance table below.", icon="ℹ️")
+        if extra.get("ember"):
+            with st.container(border=True):
+                st.markdown("**EMBER2024 models (second experiment, newer data)**")
+                for n, v in extra["ember"].items():
+                    st.markdown(f"{'🔴' if v >= .5 else '🟢'} {n}: **{v:.3f}** — {label_for(v)}")
+                st.caption("Trained on files from 2023-2024 with the same extractor used here, so no feature is "
+                           "guessed. The verdict and explanation above come from the ClaMP models.")
         i = extra["info"]
         with st.container(border=True):
             st.markdown("**PE file information** (read statically; not all of it is a model feature)")

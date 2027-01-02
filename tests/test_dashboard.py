@@ -64,6 +64,17 @@ def test_explain():
     assert set(why["Feature"]) <= set(feats)
 
 
+def test_ember_scores_absent(tmp_path, monkeypatch):
+    monkeypatch.setattr(dc, "EMBER", tmp_path)
+    assert dc.ember_scores(b"MZ") is None  # optional: the dashboard works without the second environment
+
+
+@pytest.mark.skipif(not (dc.EMBER / "models").exists() or os.name != "nt", reason="EMBER models not installed")
+def test_ember_scores_real_file():
+    scores = dc.ember_scores(open(r"C:\Windows\System32\Taskmgr.exe", "rb").read())  # signed file
+    assert scores and set(scores) == set(dc.MODELS) and all(0 <= v <= 1 for v in scores.values())
+
+
 def test_pages_scans_and_history():
     at = AppTest.from_file("../src/app.py", default_timeout=90).run()
     assert not at.exception, at.exception
@@ -79,7 +90,7 @@ def test_pages_scans_and_history():
     # demo rows
     demo = dc.list_scans().query("source == 'Test split (demo)'")
     assert Counter(demo["label"]) == {dc.LABEL_MAL: 2, dc.LABEL_BEN: 1, dc.LABEL_UNC: 2}, Counter(demo["label"])
-    rows = dc.list_scans().set_index("name")
+    rows = demo.set_index("name")  # not all scans: the random one above may repeat a demo row
     assert rows.loc["testsplit_row_29", "label"] == dc.LABEL_UNC and "models disagree" in rows.loc["testsplit_row_29", "reason"]
     assert rows.loc["testsplit_row_19", "label"] == dc.LABEL_UNC and rows.loc["testsplit_row_3", "reason"] == ""
 

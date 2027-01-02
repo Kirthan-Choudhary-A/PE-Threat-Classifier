@@ -1,0 +1,11 @@
+EMBER2024 models on files installed on this PC (assumed benign; no malware used)
+
+EXE files: 75 scanned (sampling seed 7)
+  Logistic Regression: flagged 6/75 as potentially malicious; highest score 0.744
+  Decision Tree: flagged 4/75 as potentially malicious; highest score 1.000
+  Random Forest: flagged 2/75 as potentially malicious; highest score 0.800
+
+DLL files: 60 scanned (sampling seed 42)
+  Logistic Regression: flagged 1/60 as potentially malicious; highest score 0.589
+  Decision Tree: flagged 0/60 as potentially malicious; highest score 0.021
+  Random Forest: flagged 0/60 as potentially malicious; highest score 0.220
