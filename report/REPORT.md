@@ -297,6 +297,25 @@ The challenge set holds malicious files that about 70 antivirus products on Viru
 
 All three models detect far less here: at 0.5 the Random Forest misses about 40% of these files, and at the stricter threshold about 64%. Win64 is the weakest (Random Forest 0.3968 at 0.5 and 0.1634 at 0.71). Static features with these models are therefore not enough against malware that already evades antivirus products.
 
+### 6.15 Reducing the signature shortcut by reweighting
+
+`src/ember_reweight.py` weights each training file by P(signed) x P(label) / P(signed, label), so that being signed says nothing about the label. Only the Random Forest was tried, with its tuned settings.
+
+Cross-validation on the training subset (`outputs/ember_reweight_cv.csv`) showed a trade-off. At the same overall FPR of 4.3%, recall on signed malware rose from 0.5086 to 0.7524, while overall recall fell from 0.9337 to 0.9196.
+
+The forest was then refit on all training rows. The test weeks and challenge set had already been scored once by the original model, so this is a second look at them. At equal test-week FPR (`outputs/ember_reweight_matched.csv`):
+
+| Test-week FPR | Model | Recall, test | Recall, signed malware (test) | Recall, challenge set |
+|---|---|---|---|---|
+| 0.0236 | original | 0.9456 | 0.6598 | 0.5967 |
+| 0.0236 | reweighted | 0.9555 | 0.8443 | 0.6145 |
+| 0.0053 | original | 0.8774 | 0.4153 | 0.3635 |
+| 0.0053 | reweighted | 0.8858 | 0.6516 | 0.3778 |
+
+At equal false-alarm rates the reweighted forest is better on signed malware by a wide margin and slightly better elsewhere. The thresholds in this table were read from the test weeks, so it compares the models and is not a way to choose a threshold.
+
+At a fixed 0.5 threshold the picture differs, because reweighting lowers the scores (`outputs/ember_reweight_test.csv`): FPR falls from 0.0236 to 0.0121, but test recall falls from 0.9468 to 0.9296 and challenge recall from 0.5994 to 0.5103. A threshold for the reweighted model therefore has to be chosen again on training data. The dashboard still uses the original model.
+
 ## 7. Comparison and discussion
 
 - **Best model: Random Forest**, chosen by cross-validated F1 on the training split (0.9917 +/- 0.0042) before the test set was opened. On the test split it also had the best precision, recall, F1, FPR and ROC-AUC of the three models.

@@ -1,0 +1,5 @@
+training,threshold,test_recall,test_fpr,test_recall_signed,test_fpr_unsigned,challenge_recall,challenge_recall_signed,challenge_signed_files
+baseline,0.5,0.9468,0.0236,0.6639,0.0527,0.5994,0.6704,2036
+baseline,0.71,0.8774,0.0053,0.4153,0.0121,0.3635,0.6203,2036
+reweighted,0.5,0.9296,0.0121,0.765,0.0192,0.5103,0.7063,2036
+reweighted,0.66,0.844,0.0041,0.6107,0.0065,0.3493,0.639,2036

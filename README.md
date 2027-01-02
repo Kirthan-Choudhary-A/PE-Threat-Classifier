@@ -55,6 +55,7 @@ src/ember_download.py        # sample of the weekly files
 src/ember_train.py           # tune, train, evaluate -> outputs/ember_*
 src/ember_signature_cv.py    # optional: digital-signature shortcut check
 src/ember_challenge.py       # optional: recall on evasive malware (31 MB download)
+src/ember_reweight.py        # optional: reweighting against the signature shortcut
 src/ember_scan.py --probe    # optional: false alarms on installed programs
 ```
 
