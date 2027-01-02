@@ -39,6 +39,26 @@ python src/threshold_cv.py      # optional: thresholds for a target false-positi
 
 Each script depends on the output of the previous one. Seed 42 is used everywhere.
 
+## Second experiment: EMBER2024
+
+The same three model types on newer data with 2,568 features (report section 6.13). It uses extracted features only, about 0.6 GB of downloads and 2 GB of disk, outside the repo (`EMBER_DIR`, default `~/datasets/ember2024`). Use a separate environment there so the dashboard can find it:
+
+```
+python -m venv --system-site-packages ~/datasets/ember2024/venv
+~/datasets/ember2024/venv/Scripts/python -m pip install -r requirements-ember.txt   # Linux/macOS: venv/bin/python
+```
+
+Then, with that Python:
+
+```
+src/ember_download.py        # sample of the weekly files
+src/ember_train.py           # tune, train, evaluate -> outputs/ember_*
+src/ember_signature_cv.py    # optional: digital-signature shortcut check
+src/ember_scan.py --probe    # optional: false alarms on installed programs
+```
+
+Once the models exist, the dashboard's executable scan shows their scores too.
+
 ## Demo dashboard
 
 After running the four scripts above (the dashboard reads their saved outputs and models), start it from the project root:

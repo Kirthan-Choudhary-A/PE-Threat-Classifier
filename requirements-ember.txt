@@ -1,0 +1,4 @@
+# Extra packages for the EMBER2024 experiment (src/ember_*.py). Use a separate environment.
+-r requirements.txt
+thrember @ git+https://github.com/FutureComputing4AI/EMBER2024.git@0ef753e81d98bf209f71b03cd331dfc190b5b54d
+signify==0.7.1  # 0.8 changed the certificate store, so extraction crashes on signed files

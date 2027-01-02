@@ -253,6 +253,36 @@ The main results use a 0.5 threshold on raw model scores. `src/threshold_cv.py` 
 
 Calibration lowers the Brier score (lower is better), so calibrated scores are closer to probabilities. Lowering the Random Forest false-positive rate below 1% costs little recall. The Decision Tree's raw scores are mostly 0 or 1, so no threshold can meet these targets without calibration. The thresholds were read from the same out-of-fold scores they are reported on, so they are slightly optimistic. The saved models, the dashboard verdicts and the official results are unchanged.
 
+### 6.13 Second experiment: EMBER2024 (newer data, richer features)
+
+Sections 6.1 to 6.12 use ClaMP. This experiment trains the same three model types on a sample of [EMBER2024](https://github.com/FutureComputing4AI/EMBER2024), which publishes extracted features and labels only; no binary was downloaded.
+
+**Data.** Win32 and Win64 files: 99,944 for training (44.4% malware, first seen September 2023 to September 2024) and 24,984 for testing (41.0% malware, the later weeks up to December 2024). The same number of records was taken from the start of each weekly file, in the published 3:1 Win32 to Win64 proportion; this is not a uniform random sample. No file is in both splits, and only 15 test rows match a training row on header, section, import, export, data-directory and Rich-header features (compare Section 6.11). Each file has 2,568 features, including byte statistics, strings, sections, imports and signature information.
+
+**Method.** `src/ember_train.py` chose hyperparameters and a 1% false-positive threshold by 3-fold CV on a 20,000-row subset of the training data, refit on all training rows and scored the test weeks once.
+
+| Model (threshold 0.5) | Precision | Recall | F1 | FPR | ROC-AUC | TN | FP | FN | TP |
+|---|---|---|---|---|---|---|---|---|---|
+| Logistic Regression | 0.9458 | 0.9152 | 0.9302 | 0.0364 | 0.9847 | 14204 | 537 | 869 | 9374 |
+| Decision Tree | 0.9234 | 0.9209 | 0.9221 | 0.0531 | 0.9691 | 13958 | 783 | 810 | 9433 |
+| Random Forest | 0.9654 | 0.9468 | 0.9560 | 0.0236 | 0.9941 | 14393 | 348 | 545 | 9698 |
+
+With the threshold chosen for 1% false positives, the Random Forest (0.71) had FPR 0.0053 and recall 0.8774 on the test weeks, and Logistic Regression (0.913) FPR 0.0056 and recall 0.7604. The Decision Tree's scores are too coarse to reach 1%. Full results, including Win32 and Win64 separately, are in `outputs/ember_metrics.csv`. These scores are lower than on ClaMP and are not directly comparable with them: the data, features and split all differ.
+
+![Random Forest importance by feature group](../outputs/ember_feature_groups.png)
+
+**Signature shortcut.** In the training subset 60.0% of benign files but only 5.9% of malware are signed. Cross-validation (`src/ember_signature_cv.py`, training data only):
+
+| Random Forest | Files | Recall | FPR |
+|---|---|---|---|
+| All files | 20,000 | 0.9361 | 0.0433 |
+| Signed | 7,191 (521 malware) | 0.5202 | 0.0046 |
+| Unsigned | 12,809 (8,358 malware) | 0.9621 | 0.1011 |
+
+So the model catches only about half of signed malware, and flags about one in ten unsigned benign files. Removing the 8 signature features changes overall F1 from 0.9407 to 0.9406 and does not fix this, because other features carry the same information. (The signature only has to be present; it is not verified as trusted.)
+
+**Real files.** Uploaded executables are now also scored by these models, using the same extractor as the training data, so no feature is guessed. On programs installed on this PC, assumed benign (`outputs/ember_probe.txt`), the Random Forest flagged 2 of 75 `.exe` and 0 of 60 `.dll` files, Logistic Regression 6 and 1, and the Decision Tree 4 and 0. The ClaMP probe in Section 6.6 covered a different set of files, so the two are only roughly comparable. This measures false alarms only.
+
 ## 7. Comparison and discussion
 
 - **Best model: Random Forest**, chosen by cross-validated F1 on the training split (0.9917 +/- 0.0042) before the test set was opened. On the test split it also had the best precision, recall, F1, FPR and ROC-AUC of the three models.

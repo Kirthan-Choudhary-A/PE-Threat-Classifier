@@ -1,0 +1,7 @@
+features,group,files,malware,f1,recall,fpr
+all features,all,20000,8879,0.9407,0.9361,0.0433
+all features,signed,7191,521,0.6586,0.5202,0.0046
+all features,unsigned,12809,8358,0.9545,0.9621,0.1011
+without signature,all,20000,8879,0.9406,0.9342,0.0416
+without signature,signed,7191,521,0.6783,0.5605,0.0072
+without signature,unsigned,12809,8358,0.9541,0.9575,0.0932
